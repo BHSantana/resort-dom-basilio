@@ -72,3 +72,20 @@ resort-dom-basilio/
 
 As imagens do projeto utilizam o formato WebP para reduzir o tempo de
 carregamento sem comprometer a qualidade visual.
+
+## Executar localmente
+
+### Requisitos
+
+- Node.js e npm
+- XAMPP com MariaDB
+
+### Configuração
+
+1. Inicie o MariaDB no XAMPP.
+2. Execute o arquivo `database/schema.sql` no phpMyAdmin ou no HeidiSQL para criar o banco e a tabela.
+3. Crie o arquivo `.env` a partir do modelo `.env.example` e ajuste usuário e senha do MariaDB, se necessário.
+4. No terminal, dentro da pasta do projeto, instale as dependências:
+
+   ```bash
+   npm install

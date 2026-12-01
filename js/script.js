@@ -143,10 +143,6 @@ function obterHoje() {
     return `${ano}-${mes}-${dia}`;
 }
 
-function formatarData(data) {
-    return data.split("-").reverse().join("/");
-}
-
 function abrirWhatsApp(linhas) {
     const texto = encodeURIComponent(linhas.join("\n"));
     window.location.href = `https://wa.me/${TELEFONE_WHATSAPP}?text=${texto}`;
@@ -206,7 +202,7 @@ function configurarFormularioReserva() {
     entrada.addEventListener("change", atualizarDataSaida);
     limparMensagemAoEditar(formulario, mensagem);
 
-    formulario.addEventListener("submit", function (evento) {
+    formulario.addEventListener("submit", async function (evento) {
         evento.preventDefault();
 
         const capacidade = capacidades[acomodacao.value];
@@ -243,28 +239,49 @@ function configurarFormularioReserva() {
             return;
         }
 
-        const inicio = new Date(`${entrada.value}T00:00:00Z`);
-        const fim = new Date(`${saida.value}T00:00:00Z`);
-        const milissegundosPorDia = 24 * 60 * 60 * 1000;
-        const noites = (fim - inicio) / milissegundosPorDia;
-        const opcaoEscolhida =
-            acomodacao.options[acomodacao.selectedIndex].textContent.trim();
+        const dadosReserva = {
+            nome: nome.value.trim(),
+            email: email.value.trim(),
+            acomodacao: acomodacao.value,
+            hospedes: quantidade,
+            entrada: entrada.value,
+            saida: saida.value,
+            observacoes: observacoes.value.trim()
+        };
 
-        abrirWhatsApp([
-            "Olá! Gostaria de consultar disponibilidade no Resort Dom Basílio.",
-            "",
-            `Nome: ${nome.value.trim()}`,
-            `E-mail: ${email.value.trim()}`,
-            `Acomodação: ${opcaoEscolhida}`,
-            `Total de hóspedes: ${quantidade}`,
-            `Entrada: ${formatarData(entrada.value)}`,
-            `Saída: ${formatarData(saida.value)}`,
-            `Total de noites: ${noites}`,
-            "",
-            `Observações: ${observacoes.value.trim() || "Nenhuma."}`,
-            "",
-            "Poderiam informar a disponibilidade, o valor e as condições da hospedagem?"
-        ]);
+        botao.disabled = true;
+        mensagem.textContent = "Enviando solicitação...";
+
+        try {
+            const resposta = await fetch("/api/reservas", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(dadosReserva)
+            });
+
+            const resultado = await resposta.json();
+
+            if (!resposta.ok) {
+                throw new Error(
+                    resultado.erro ||
+                    "Não foi possível registrar a solicitação."
+                );
+            }
+
+            mensagem.textContent =
+                `${resultado.mensagem} Número da solicitação: ${resultado.reservaId}.`;
+
+            formulario.reset();
+            atualizarLimiteHospedes();
+            atualizarDataSaida();
+        } catch (erro) {
+            mensagem.textContent =
+                erro.message || "Falha ao conectar ao servidor.";
+        } finally {
+            botao.disabled = false;
+        }
     });
 
     botao.disabled = false;
